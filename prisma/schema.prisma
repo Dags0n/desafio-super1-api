@@ -1,9 +1,112 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PROVIDER
+  CLIENT
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  password      String
+  role          Role
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  services         Service[]      @relation("ProviderServices")
+  availabilities   Availability[]
+  providerBookings Booking[]      @relation("ProviderBookings")
+  clientBookings   Booking[]      @relation("ClientBookings")
+  clientReviews    Review[]       @relation("ClientReviews")
+}
+
+model ServiceType {
+  id      String    @id @default(uuid())
+  name    String    @unique
+  
+  services Service[]
+}
+
+model Service {
+  id              String    @id @default(uuid())
+  name            String
+  description     String?
+  photos          Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  provider        User          @relation("ProviderServices", fields: [providerId], references: [id])
+  providerId      String
+  serviceType     ServiceType   @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId   String
+  
+  variations      ServiceVariation[]
+}
+
+model ServiceVariation {
+  id               String   @id @default(uuid())
+  name             String
+  price            Decimal  @db.Decimal(10, 2)
+  durationMinutes  Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  service          Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId        String
+  
+  bookings         Booking[]
+}
+
+model Availability {
+  id          String   @id @default(uuid())
+  startTime   DateTime
+  endTime     DateTime
+  available   Boolean  @default(true)
+  
+  provider    User     @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  providerId  String
+
+  @@unique([providerId, startTime, endTime])
+}
+
+model Booking {
+  id                  String   @id @default(uuid())
+  startTime           DateTime
+  endTime             DateTime
+  status              String   @default("CONFIRMED") // CONFIRMED, CANCELLED, COMPLETED
+  createdAt           DateTime @default(now())
+
+  client              User             @relation("ClientBookings", fields: [clientId], references: [id])
+  clientId            String
+  provider            User             @relation("ProviderBookings", fields: [providerId], references: [id])
+  providerId          String
+  serviceVariation    ServiceVariation @relation(fields: [serviceVariationId], references: [id])
+  serviceVariationId  String
+  review Review?
+
+  @@index([providerId, startTime, endTime])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int      
+  comment   String?  
+  createdAt DateTime @default(now())
+
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  bookingId String   @unique
+
+  client    User     @relation("ClientReviews", fields: [clientId], references: [id])
+  clientId  String
+
+  @@index([bookingId])
+  @@index([clientId])
 }
