@@ -39,7 +39,6 @@ export class ServiceController {
 
   @Get('suggest')
   getSuggestions(@Query('q') query: string) {
-    console.log('Query:', query);
     return this.serviceService.getSuggestions(query);
   }
 
@@ -92,7 +91,6 @@ export class ServiceController {
     @Body() updateServiceDto: UpdateServiceDto,
     @Request() req: { user: { id: string } },
   ) {
-    console.log('Updating service, service ID:', updateServiceDto);
     const providerId = req.user.id;
     return this.serviceService.update(id, providerId, updateServiceDto);
   }

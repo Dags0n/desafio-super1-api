@@ -61,7 +61,6 @@ export class ServiceService {
 
   async findAll(query: FindServicesQueryDto) {
     const { serviceTypeId, search } = query;
-    console.log('Search query:', search);
 
     if (search) {
       const { hits } = await this.elasticsearchService.search({
